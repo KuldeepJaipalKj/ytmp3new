@@ -1,35 +1,37 @@
+
 const express = require('express');
 const axios = require('axios');
 const qs = require('qs');
 
 const app = express();
 
-// ඔබගේ API Key එක මෙතැන සඳහන් කරන්න
+// ඔබේ API Key එක මෙහි සඳහන් කරන්න
 const MY_API_KEY = "SULA0310";
 
 app.get('/download', async (req, res) => {
+    // URL එකෙන් q, format, සහ apikey ලබා ගැනීම
     const { q, format, apikey } = req.query;
 
-    // 1. API Key එක නිවැරදිදැයි පරීක්ෂා කිරීම
+    // 1. API Key එක පරීක්ෂා කිරීම
     if (!apikey || apikey !== MY_API_KEY) {
         return res.status(403).json({
             status: false,
             code: 403,
-            message: "Invalid or missing API Key"
+            message: "Invalid API Key!"
         });
     }
 
-    // 2. Link එක තිබේදැයි පරීක්ෂා කිරීම
+    // 2. Link එක (q) තිබේදැයි පරීක්ෂා කිරීම
     if (!q) {
         return res.status(400).json({
             status: false,
             code: 400,
-            message: "Please provide a YouTube link (q parameter)"
+            message: "Please provide a YouTube link using 'q' parameter."
         });
     }
 
     try {
-        // Step A: Get the token key from cnv.cx
+        // Step 1: Session එක සඳහා Key එක ලබා ගැනීම
         const keyRes = await axios.get('https://cnv.cx/v2/sanity/key', {
             headers: {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
@@ -40,17 +42,20 @@ app.get('/download', async (req, res) => {
         });
         const token = keyRes.data.key;
 
-        // Step B: Form data සකස් කිරීම
+        // Step 2: Request එක සකස් කිරීම
+        // format එක query එකේ නැතිනම් default mp3 ලෙස ගනියි
+        const requestedFormat = format || 'mp3';
+        
         const formData = qs.stringify({
             link: q,
-            format: format || 'mp3', // format එක නැතිනම් default mp3
+            format: requestedFormat,
             audioBitrate: '128',
             videoQuality: '720',
             filenameStyle: 'pretty',
             vCodec: 'h264'
         });
 
-        // Step C: Converter endpoint එකට POST request එක යැවීම
+        // Step 3: Converter එකට Request එක යැවීම
         const converterRes = await axios.post('https://cnv.cx/v2/converter', formData, {
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',
@@ -64,36 +69,30 @@ app.get('/download', async (req, res) => {
 
         const dlData = converterRes.data;
 
-        // Step D: ඔබ ඉල්ලූ Format එකට response එක ලබා දීම
-        // cnv.cx සාමාන්‍යයෙන් downloadUrl එක එවන්නේ dlData.url හෝ dlData.downloadUrl ලෙසයි. 
-        // ලැබෙන JSON response එක අනුව මෙය වෙනස් විය හැක.
-        
+        // Step 4: ඔබ ඉල්ලූ format එකටම Output එක ලබා දීම
         return res.json({
             status: true,
             code: 200,
             result: {
-                title: dlData.filename || "YouTube Video",
-                download: dlData.url || dlData.downloadUrl || "Link not found"
+                title: dlData.filename || "Video/Audio File",
+                
+                download: dlData.url || dlData.downloadUrl
                 
             }
         });
 
     } catch (err) {
-        if (err.response) {
-            res.status(err.response.status).json({
-                status: false,
-                code: err.response.status,
-                message: err.response.data
-            });
-        } else {
-            res.status(500).json({ 
-                status: false, 
-                code: 500, 
-                message: err.message 
-            });
-        }
+        // Error handling
+        const statusCode = err.response ? err.response.status : 500;
+        const errMsg = err.response ? err.response.data : err.message;
+
+        res.status(statusCode).json({
+            status: false,
+            code: statusCode,
+            message: errMsg
+        });
     }
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`API running on port ${PORT}`));
+app.listen(PORT, () => console.log(`API is running on http://localhost:${PORT}`));
