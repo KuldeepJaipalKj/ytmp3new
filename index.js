@@ -76,7 +76,7 @@ app.get('/download', async (req, res) => {
             result: {
                 title: dlData.filename || "Video/Audio File",
                 
-                download: dlData.url || dlData.downloadUrl
+                downloaded: dlData.url || dlData.downloadUrl
                 
             }
         });
