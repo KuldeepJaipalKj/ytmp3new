@@ -75,7 +75,7 @@ app.get('/download', async (req, res) => {
             code: 200,
             result: {
                 title: dlData.filename || "Video/Audio File",
-                
+                thumbnail : `https://files.catbox.moe/xiy0uc.jpg`,
                 download: dlData.url || dlData.downloadUrl
                 
             }
