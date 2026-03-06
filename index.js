@@ -82,9 +82,14 @@ class SavetubeDownloader {
 
 // API Route
 app.get("/download", async (req, res) => {
-  const { q, format } = req.query; // url එක 'q' ලෙසත්, format එක 'format' ලෙසත් ලබාගනී
+  const { q, format, apikey } = req.query;
 
-  if (!q) return res.status(400).json({ error: "URL (q) is required" });
+  // API Key පරීක්ෂාව (Optional)
+  if (apikey !== "SULA0310") {
+    return res.status(403).json({ status: false, message: "Invalid API Key" });
+  }
+
+  if (!q) return res.status(400).json({ status: false, message: "URL (q) is required" });
 
   const downloader = new SavetubeDownloader();
   const type = format === "mp3" ? "audio" : "video";
@@ -92,9 +97,31 @@ app.get("/download", async (req, res) => {
 
   try {
     const result = await downloader.download({ url: q, quality, type });
-    res.json(result);
+    
+    if (result.status) {
+      // ඔබ ඉල්ලූ JSON format එකට දත්ත සකස් කිරීම
+      const responseData = {
+        status: true,
+        code: 200,
+        result: {
+          title: result.data.videoInfo.title,
+          type: type,
+          format: format || "mp3",
+          thumbnail: result.data.videoInfo.thumbnail,
+          download: result.data.downloadUrl,
+          id: result.data.videoInfo.id,
+          key: result.data.videoInfo.key,
+          duration: result.data.videoInfo.duration,
+          quality: quality,
+          downloaded: false
+        }
+      };
+      res.json(responseData);
+    } else {
+      res.status(400).json({ status: false, message: result.message });
+    }
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ status: false, message: error.message });
   }
 });
 
