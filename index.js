@@ -224,31 +224,33 @@ export default async function handler(req, res) {
   }
 }
 
-app.post('/download-mp3', async (req, res) => {
-    const { url } = req.body;
+
+
+// ඔබගේ SavetubeDownloader පන්තිය මෙතැනට ඇතුළත් කරන්න
+
+app.get('/download-mp3', async (req, res) => {
+    // URL එකෙන් ලැබෙන query parameters ලබා ගැනීම
+    const url = req.query.url;
 
     if (!url) {
-        return res.status(400).json({ status: false, message: "URL is required" });
+        return res.status(400).json({ status: false, message: "URL එක ඇතුළත් කරන්න (උදා: /download-mp3?url=...)" });
     }
 
     try {
         const downloader = new SavetubeDownloader();
         
-        // mp3 සඳහා type='audio' සහ quality='128' ලෙස hardcode කරන්න
+        // MP3 ලෙස ලබා ගැනීමට type='audio' සහ quality='128' ලෙස සැකසීම
         const result = await downloader.download({
             url: url,
             quality: '128',
             type: 'audio'
         });
 
-        if (result.status) {
-            return res.status(200).json({
-                status: true,
-                title: result.data.videoInfo.title,
-                downloadUrl: result.data.downloadUrl
-            });
+        if (result.status && result.data.downloadUrl) {
+            // බාගත කිරීම සඳහා එම URL එක වෙත redirect කිරීම
+            return res.redirect(result.data.downloadUrl);
         } else {
-            return res.status(400).json(result);
+            return res.status(404).json({ status: false, message: "Download link එක ලබාගත නොහැක." });
         }
     } catch (error) {
         return res.status(500).json({ status: false, message: error.message });
