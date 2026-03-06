@@ -196,7 +196,7 @@ async download({ url, quality = "360", type = "video" }) {
 }
 export default async function handler(req, res) {
   const params = req.method === "GET" ? req.query : req.body;
-  if (!params.url) {
+  if (!params.q) {
     return res.status(400).json({
       error: "Url are required"
     });
