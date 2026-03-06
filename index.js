@@ -131,13 +131,16 @@ class SavetubeDownloader {
       const data = info.data;
       let formats = [];
       let directUrl = null;
-      if (type === "video") {
-        formats = data.video_formats || [];
-        directUrl = formats.find(f => String(f.height) === String(quality))?.url;
-      } else if (type === "audio") {
-        formats = data.audio_formats || [];
-        directUrl = formats.find(f => String(f.quality) === String(quality))?.url;
-      } else {
+   // Inside your download() method:
+if (type === "video") {
+  formats = data.video_formats || [];
+  // CHANGE THIS LINE:
+  // Instead of f.height, check f.quality to match the requested quality string
+  directUrl = formats.find(f => String(f.quality) === String(quality))?.url;
+} else if (type === "audio") {
+  formats = data.audio_formats || [];
+  directUrl = formats.find(f => String(f.quality) === String(quality))?.url;
+} else {
         return {
           status: false,
           message: 'Invalid type. Use "video" or "audio".',
