@@ -1,3 +1,4 @@
+
 import axios from "axios";
 import CryptoJS from "crypto-js";
 import express from 'express';
@@ -195,7 +196,7 @@ async download({ url, quality = "360", type = "video" }) {
 }
 export default async function handler(req, res) {
   const params = req.method === "GET" ? req.query : req.body;
-  if (!params.q) {
+  if (!params.url) {
     return res.status(400).json({
       error: "Url are required"
     });
@@ -212,37 +213,31 @@ export default async function handler(req, res) {
 }
 
 app.get('/download', async (req, res) => {
-    // query parameters ලබා ගැනීම
-    const { q, format, apikey } = req.query;
+    // URL එකෙන් ලැබෙන query parameters ලබා ගැනීම
+     const { url, format, apikey } = req.query;
 
-    // 1. URL (q) පරීක්ෂාව
-    if (!q) {
-        return res.status(400).json({ error: "URL එක 'q' හරහා ලබා දීම අනිවාර්ය වේ." });
-    }
-
-    // 2. API Key පරීක්ෂාව
     if (apikey !== 'sadas2007') {
-        return res.status(403).json({ error: "Invalid API Key" });
+        return res.status(403).json({ status: false, code: 403, error: "Unauthorized: Invalid API Key" });
     }
 
     try {
         const downloader = new SavetubeDownloader();
         
-        // format එක mp3 නම් type එක audio ලෙස සකසන්න
-        const type = (format === 'mp3') ? 'audio' : 'video';
-        const quality = (format === 'mp3') ? '128' : '720';
-
-        // වැදගත්: මෙතැන 'url' ලෙස തന്നെ 'q' හි අගය ලබා දෙන්න
+        // MP3 ලෙස ලබා ගැනීමට type='audio' සහ quality='128' ලෙස සැකසීම
         const result = await downloader.download({
-            url: q,      
-            quality: quality,
-            type: type
+            url: url,
+            quality: format,
+            type: 'audio'
         });
 
-        return res.status(200).json(result);
-        
+        if (result.status && result.data.downloadUrl) {
+            // බාගත කිරීම සඳහා එම URL එක වෙත redirect කිරීම
+            return res.redirect(result.data.downloadUrl);
+        } else {
+            return res.status(404).json({ status: false, message: "Download link එක ලබාගත නොහැක." });
+        }
     } catch (error) {
-        return res.status(500).json({ error: error.message || "Internal Server Error" });
+        return res.status(500).json({ status: false, message: error.message });
     }
 });
 
