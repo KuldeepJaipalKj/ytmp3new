@@ -194,19 +194,32 @@ async download({ url, quality = "360", type = "video" }) {
   }
 }
 export default async function handler(req, res) {
+  // query parameters හෝ body වලින් දත්ත ලබා ගැනීම
   const params = req.method === "GET" ? req.query : req.body;
-  if (!params.url) {
+  
+  // 'url' වෙනුවට 'q' යන්න පරීක්ෂා කරන්න
+  const videoUrl = params.url || params.q; 
+
+  if (!videoUrl) {
     return res.status(400).json({
-      error: "Url are required"
+      status: false,
+      message: "URL (q) is required"
     });
   }
+  
   try {
     const downloader = new SavetubeDownloader();
-    const response = await downloader.download(params);
+    // 'url' එක වෙනුවට 'videoUrl' යවන්න
+    const response = await downloader.download({
+        url: videoUrl,
+        quality: params.quality || '360',
+        type: params.format === 'mp3' ? 'audio' : 'video'
+    });
     return res.status(200).json(response);
   } catch (error) {
     res.status(500).json({
-      error: error.message || "Internal Server Error"
+      status: false,
+      message: error.message || "Internal Server Error"
     });
   }
 }
