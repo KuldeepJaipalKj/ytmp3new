@@ -122,8 +122,17 @@ class SavetubeDownloader {
     }
   }
   // SavetubeDownloader පන්තිය තුළ ඇති download ශ්‍රිතය මෙය සමඟ ප්‍රතිස්ථාපනය කරන්න
-async download({ url, quality = "360", type = "video" }) {
+async download(params) {
   try {
+    // Robustly extract the URL regardless of how it was passed
+    const url = params.url || params.q;
+    const quality = params.quality || params.format || "128";
+    const type = params.type || "audio";
+
+    if (!url) {
+        return { status: false, data: null, message: "url is missing..." };
+    }
+
     const info = await this.fetchVideoInfo(url);
     if (!info.status) return info;
     const data = info.data;
