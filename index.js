@@ -213,33 +213,32 @@ export default async function handler(req, res) {
 }
 
 app.get('/download', async (req, res) => {
-    // 1. Correctly extract 'q' (which is the URL) and 'format'
+    // Extract 'q' (the URL), 'format', and 'apikey'
     const { q, format, apikey } = req.query;
 
     if (apikey !== 'sadas2007') {
-        return res.status(403).json({ status: false, code: 403, error: "Unauthorized" });
+        return res.status(403).json({ status: false, message: "Unauthorized" });
     }
 
     if (!q) {
-        return res.status(400).json({ status: false, message: "URL (q) is missing" });
+        return res.status(400).json({ status: false, message: "url is missing..." });
     }
 
     try {
         const downloader = new SavetubeDownloader();
         
-        // 2. Pass the correct parameters to the downloader
+        // Ensure the object passed has the key 'url'
         const result = await downloader.download({
-            url: q,              // Map 'q' to 'url'
-            quality: format || "128", 
-            type: 'audio'        // Or dynamic based on your needs
+            url: q, 
+            quality: format || "128",
+            type: 'audio'
         });
 
-        // 3. Match the response structure of your downloader
-        // Your downloader.download returns { status, code, result: { ... } }
-        if (result.status && result.result && result.result.download) {
+        if (result.status && result.result) {
+            // Redirect to the download link generated inside the result object
             return res.redirect(result.result.download);
         } else {
-            return res.status(404).json({ status: false, message: result.message || "Download link not found" });
+            return res.status(404).json(result);
         }
     } catch (error) {
         return res.status(500).json({ status: false, message: error.message });
