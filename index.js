@@ -128,24 +128,24 @@ async download({ url, quality = "360", type = "video" }) {
     const data = info.data;
 
     let formatObj = null;
-    let formats = (type === "video") ? (data.video_formats || []) : (data.audio_formats || []);
-
-    // 1. ඉල්ලූ quality එක තිබේදැයි බලන්න
-    formatObj = formats.find(f => String(f.quality) === String(quality));
-
-    // 2. ඉල්ලූ quality එක නැතිනම්, පවතින පළමු format එක (Best quality) තෝරන්න
-    if (!formatObj || !formatObj.url) {
-      // ලබාගත හැකි URL එකක් සහිත පළමු format එක සොයන්න
-      formatObj = formats.find(f => f.url !== null);
+    if (type === "video") {
+      formatObj = (data.video_formats || []).find(f => String(f.quality) === String(quality));
+    } else if (type === "audio") {
+      formatObj = (data.audio_formats || []).find(f => String(f.quality) === String(quality));
     }
 
-    if (!formatObj) {
-      return { status: false, message: "No downloadable formats found.", data: null };
+    if (!formatObj || !formatObj.url) {
+      return {
+        status: false,
+        message: `Quality "${quality}" not found or unavailable.`,
+        data: null
+      };
     }
 
     // බාගත කිරීමේ URL ලබා ගැනීම
-    const result = await this.fetchDownloadUrl(data.key, formatObj.quality, type, formatObj.url, data.titleSlug);
+    const result = await this.fetchDownloadUrl(data.key, quality, type, formatObj.url, data.titleSlug);
 
+    // ඔබ ඉල්ලා සිටි නව JSON format එක සකස් කිරීම
     return {
       status: true,
       code: 200,
@@ -158,13 +158,13 @@ async download({ url, quality = "360", type = "video" }) {
         id: data.id,
         key: data.key,
         duration: data.duration,
-        quality: String(formatObj.quality), // සැබවින්ම ලැබුණු quality එක
+        quality: String(quality),
         downloaded: false
       }
     };
   } catch (error) {
     console.error("Error in download:", error.message);
-    return { status: false, message: error.message };
+    return { status: false, code: 500, message: "Unexpected error occurred" };
   }
 }
   async getAvailableFormats(url) {
@@ -194,67 +194,46 @@ async download({ url, quality = "360", type = "video" }) {
   }
 }
 export default async function handler(req, res) {
-  // query parameters හෝ body වලින් දත්ත ලබා ගැනීම
   const params = req.method === "GET" ? req.query : req.body;
-  
-  // 'url' වෙනුවට 'q' යන්න පරීක්ෂා කරන්න
-  const videoUrl = params.url || params.q; 
-
-  if (!videoUrl) {
+  if (!params.url) {
     return res.status(400).json({
-      status: false,
-      message: "URL (q) is required"
+      error: "Url are required"
     });
   }
-  
   try {
     const downloader = new SavetubeDownloader();
-    // 'url' එක වෙනුවට 'videoUrl' යවන්න
-    const response = await downloader.download({
-        url: videoUrl,
-        quality: params.quality || '360',
-        type: params.format === 'mp3' ? 'audio' : 'video'
-    });
+    const response = await downloader.download(params);
     return res.status(200).json(response);
   } catch (error) {
     res.status(500).json({
-      status: false,
-      message: error.message || "Internal Server Error"
+      error: error.message || "Internal Server Error"
     });
   }
 }
 
-app.get('/download', async (req, res) => {
-    const { q, format, apikey } = req.query;
+app.get('/download-mp3', async (req, res) => {
+    // URL එකෙන් ලැබෙන query parameters ලබා ගැනීම
+    const url = req.query.url;
 
-    // 1. API Key පරීක්ෂාව
-    if (apikey !== 'SULA0310') {
-        return res.status(403).json({ status: false, message: "Invalid API Key" });
-    }
-
-    // 2. URL සහ Format පරීක්ෂාව
-    if (!q) {
-        return res.status(400).json({ status: false, message: "URL (q) එක ඇතුළත් කරන්න." });
+    if (!url) {
+        return res.status(400).json({ status: false, message: "URL එක ඇතුළත් කරන්න (උදා: /download-mp3?url=...)" });
     }
 
     try {
         const downloader = new SavetubeDownloader();
         
-        // format එක අනුව type සහ quality තීරණය කිරීම
-        const type = (format === 'mp3' || format === 'audio') ? 'audio' : 'video';
-        const quality = (format === 'mp3') ? '128' : '360'; // පෙරනිමි තත්ත්වයන්
-
+        // MP3 ලෙස ලබා ගැනීමට type='audio' සහ quality='128' ලෙස සැකසීම
         const result = await downloader.download({
-            url: q,
-            quality: quality,
-            type: type
+            url: url,
+            quality: '128',
+            type: 'audio'
         });
 
-        if (result.status) {
-            // සාර්ථක නම් ඔබ ඉල්ලූ JSON ආකෘතියෙන් ප්‍රතිචාරය යැවීම
-            return res.status(200).json(result);
+        if (result.status && result.data.downloadUrl) {
+            // බාගත කිරීම සඳහා එම URL එක වෙත redirect කිරීම
+            return res.redirect(result.data.downloadUrl);
         } else {
-            return res.status(404).json({ status: false, message: result.message || "Download link එක ලබාගත නොහැක." });
+            return res.status(404).json({ status: false, message: "Download link එක ලබාගත නොහැක." });
         }
     } catch (error) {
         return res.status(500).json({ status: false, message: error.message });
