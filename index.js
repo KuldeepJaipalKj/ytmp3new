@@ -120,65 +120,53 @@ class SavetubeDownloader {
       };
     }
   }
-  async download({
-    url,
-    quality = "360",
-    type = "video"
-  }) {
-    try {
-      const info = await this.fetchVideoInfo(url);
-      if (!info.status) return info;
-      const data = info.data;
-      let formats = [];
-      let directUrl = null;
-   // Inside your download() method:
-if (type === "video") {
-  formats = data.video_formats || [];
-  // CHANGE THIS LINE:
-  // Instead of f.height, check f.quality to match the requested quality string
-  directUrl = formats.find(f => String(f.quality) === String(quality))?.url;
-} else if (type === "audio") {
-  formats = data.audio_formats || [];
-  directUrl = formats.find(f => String(f.quality) === String(quality))?.url;
-} else {
-        return {
-          status: false,
-          message: 'Invalid type. Use "video" or "audio".',
-          data: null
-        };
-      }
-      if (!directUrl) {
-        console.warn("Requested quality not found, returning available formats.");
-        return {
-          status: false,
-          message: `Quality "${quality}" not found. Available ${type} formats listed.`,
-          data: {
-            title: data.title,
-            thumbnail: data.thumbnail,
-            duration: data.durationLabel,
-            availableFormats: formats
-          }
-        };
-      }
-      const result = await this.fetchDownloadUrl(data.key, quality, type, directUrl, data.titleSlug);
-      return {
-        status: result.status,
-        message: result.message,
-        data: {
-          videoInfo: data,
-          downloadUrl: result.data?.downloadUrl,
-          ...result.data
-        }
-      };
-    } catch (error) {
-      console.error("Error in download:", error.message);
+  // SavetubeDownloader පන්තිය තුළ ඇති download ශ්‍රිතය මෙය සමඟ ප්‍රතිස්ථාපනය කරන්න
+async download({ url, quality = "360", type = "video" }) {
+  try {
+    const info = await this.fetchVideoInfo(url);
+    if (!info.status) return info;
+    const data = info.data;
+
+    let formatObj = null;
+    if (type === "video") {
+      formatObj = (data.video_formats || []).find(f => String(f.quality) === String(quality));
+    } else if (type === "audio") {
+      formatObj = (data.audio_formats || []).find(f => String(f.quality) === String(quality));
+    }
+
+    if (!formatObj || !formatObj.url) {
       return {
         status: false,
-        data: null,
-        message: "Unexpected error occurred"
+        message: `Quality "${quality}" not found or unavailable.`,
+        data: null
       };
     }
+
+    // බාගත කිරීමේ URL ලබා ගැනීම
+    const result = await this.fetchDownloadUrl(data.key, quality, type, formatObj.url, data.titleSlug);
+
+    // ඔබ ඉල්ලා සිටි නව JSON format එක සකස් කිරීම
+    return {
+      status: true,
+      code: 200,
+      result: {
+        title: data.title,
+        type: type,
+        format: type === "audio" ? "mp3" : "mp4",
+        thumbnail: data.thumbnail,
+        download: result.data?.downloadUrl || formatObj.url,
+        id: data.id,
+        key: data.key,
+        duration: data.duration,
+        quality: String(quality),
+        downloaded: false
+      }
+    };
+  } catch (error) {
+    console.error("Error in download:", error.message);
+    return { status: false, code: 500, message: "Unexpected error occurred" };
   }
+}
   async getAvailableFormats(url) {
     try {
       const info = await this.fetchVideoInfo(url);
