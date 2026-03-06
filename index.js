@@ -112,7 +112,7 @@ app.get("/download", async (req, res) => {
           id: result.data.videoInfo.id,
           key: result.data.videoInfo.key,
           duration: result.data.videoInfo.duration,
-          quality: quality,
+          //quality: quality,
           downloaded: false
         }
       };
