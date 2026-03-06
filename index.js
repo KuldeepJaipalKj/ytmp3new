@@ -128,24 +128,24 @@ async download({ url, quality = "360", type = "video" }) {
     const data = info.data;
 
     let formatObj = null;
-    if (type === "video") {
-      formatObj = (data.video_formats || []).find(f => String(f.quality) === String(quality));
-    } else if (type === "audio") {
-      formatObj = (data.audio_formats || []).find(f => String(f.quality) === String(quality));
+    let formats = (type === "video") ? (data.video_formats || []) : (data.audio_formats || []);
+
+    // 1. ඉල්ලූ quality එක තිබේදැයි බලන්න
+    formatObj = formats.find(f => String(f.quality) === String(quality));
+
+    // 2. ඉල්ලූ quality එක නැතිනම්, පවතින පළමු format එක (Best quality) තෝරන්න
+    if (!formatObj || !formatObj.url) {
+      // ලබාගත හැකි URL එකක් සහිත පළමු format එක සොයන්න
+      formatObj = formats.find(f => f.url !== null);
     }
 
-    if (!formatObj || !formatObj.url) {
-      return {
-        status: false,
-        message: `Quality "${quality}" not found or unavailable.`,
-        data: null
-      };
+    if (!formatObj) {
+      return { status: false, message: "No downloadable formats found.", data: null };
     }
 
     // බාගත කිරීමේ URL ලබා ගැනීම
-    const result = await this.fetchDownloadUrl(data.key, quality, type, formatObj.url, data.titleSlug);
+    const result = await this.fetchDownloadUrl(data.key, formatObj.quality, type, formatObj.url, data.titleSlug);
 
-    // ඔබ ඉල්ලා සිටි නව JSON format එක සකස් කිරීම
     return {
       status: true,
       code: 200,
@@ -158,13 +158,13 @@ async download({ url, quality = "360", type = "video" }) {
         id: data.id,
         key: data.key,
         duration: data.duration,
-        quality: String(quality),
+        quality: String(formatObj.quality), // සැබවින්ම ලැබුණු quality එක
         downloaded: false
       }
     };
   } catch (error) {
     console.error("Error in download:", error.message);
-    return { status: false, code: 500, message: "Unexpected error occurred" };
+    return { status: false, message: error.message };
   }
 }
   async getAvailableFormats(url) {
