@@ -213,28 +213,33 @@ export default async function handler(req, res) {
 }
 
 app.get('/download', async (req, res) => {
-    // URL එකෙන් ලැබෙන query parameters ලබා ගැනීම
-     const { url, format, apikey } = req.query;
+    // 1. Correctly extract 'q' (which is the URL) and 'format'
+    const { q, format, apikey } = req.query;
 
     if (apikey !== 'sadas2007') {
-        return res.status(403).json({ status: false, code: 403, error: "Unauthorized: Invalid API Key" });
+        return res.status(403).json({ status: false, code: 403, error: "Unauthorized" });
+    }
+
+    if (!q) {
+        return res.status(400).json({ status: false, message: "URL (q) is missing" });
     }
 
     try {
         const downloader = new SavetubeDownloader();
         
-        // MP3 ලෙස ලබා ගැනීමට type='audio' සහ quality='128' ලෙස සැකසීම
+        // 2. Pass the correct parameters to the downloader
         const result = await downloader.download({
-            url: url,
-            quality: format,
-            type: 'audio'
+            url: q,              // Map 'q' to 'url'
+            quality: format || "128", 
+            type: 'audio'        // Or dynamic based on your needs
         });
 
-        if (result.status && result.data.downloadUrl) {
-            // බාගත කිරීම සඳහා එම URL එක වෙත redirect කිරීම
-            return res.redirect(result.data.downloadUrl);
+        // 3. Match the response structure of your downloader
+        // Your downloader.download returns { status, code, result: { ... } }
+        if (result.status && result.result && result.result.download) {
+            return res.redirect(result.result.download);
         } else {
-            return res.status(404).json({ status: false, message: "Download link එක ලබාගත නොහැක." });
+            return res.status(404).json({ status: false, message: result.message || "Download link not found" });
         }
     } catch (error) {
         return res.status(500).json({ status: false, message: error.message });
