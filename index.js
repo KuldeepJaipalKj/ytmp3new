@@ -216,7 +216,7 @@ app.get('/download', async (req, res) => {
     // URL එකෙන් ලැබෙන query parameters ලබා ගැනීම
      const { url, format, apikey } = req.query;
 
-    if (apikey !== 'sadas2007') {
+    if (apikey !== 'SULA0310') {
         return res.status(403).json({ status: false, code: 403, error: "Unauthorized: Invalid API Key" });
     }
     try {
