@@ -195,7 +195,7 @@ async download({ url, quality = "360", type = "video" }) {
 }
 export default async function handler(req, res) {
   const params = req.method === "GET" ? req.query : req.body;
-  if (!params.url) {
+  if (!params.q) {
     return res.status(400).json({
       error: "Url are required"
     });
@@ -212,39 +212,36 @@ export default async function handler(req, res) {
 }
 
 app.get('/download', async (req, res) => {
-    // URL, format සහ api key ලබා ගැනීම
-    const { url, format, apikey } = req.query;
+    // query parameters ලබා ගැනීම
+    const { q, format, apikey } = req.query;
 
-    // API key පරීක්ෂා කිරීම (අවශ්‍ය නම් පමණි)
-    if (apikey !== 'sadas2007') {
-        return res.status(403).json({ status: false, message: "Invalid API Key" });
+    // 1. URL (q) පරීක්ෂාව
+    if (!q) {
+        return res.status(400).json({ error: "URL එක 'q' හරහා ලබා දීම අනිවාර්ය වේ." });
     }
 
-    if (!url) {
-        return res.status(400).json({ status: false, message: "URL එකක් ලබා දෙන්න." });
+    // 2. API Key පරීක්ෂාව
+    if (apikey !== 'sadas2007') {
+        return res.status(403).json({ error: "Invalid API Key" });
     }
 
     try {
         const downloader = new SavetubeDownloader();
         
-        // format එක අනුව type එක තීරණය කිරීම (mp3 නම් audio, නැත්නම් video)
+        // format එක mp3 නම් type එක audio ලෙස සකසන්න
         const type = (format === 'mp3') ? 'audio' : 'video';
         const quality = (format === 'mp3') ? '128' : '720';
 
         const result = await downloader.download({
-            url: url,
+            url: q,      // මෙතැනට 'q' එක ලබා දේ
             quality: quality,
             type: type
         });
 
-        if (result && result.data && result.data.downloadUrl) {
-            // බාගත කිරීම සඳහා redirect කිරීම
-            return res.redirect(result.data.downloadUrl);
-        } else {
-            return res.status(404).json({ status: false, message: "Download link එක ලබාගත නොහැක." });
-        }
+        return res.status(200).json(result);
+        
     } catch (error) {
-        return res.status(500).json({ status: false, message: error.message });
+        return res.status(500).json({ error: error.message || "Internal Server Error" });
     }
 });
 
