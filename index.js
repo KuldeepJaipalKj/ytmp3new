@@ -1,3 +1,4 @@
+
 import axios from "axios";
 import CryptoJS from "crypto-js";
 import express from 'express';
@@ -195,22 +196,14 @@ async download({ url, quality = "360", type = "video" }) {
 }
 export default async function handler(req, res) {
   const params = req.method === "GET" ? req.query : req.body;
-  
-  // url වෙනුවට q පරීක්ෂා කිරීම
-  if (!params.q) { 
+  if (!params.url) {
     return res.status(400).json({
-      error: "Query parameter 'q' is required"
+      error: "Url are required"
     });
   }
-  
   try {
     const downloader = new SavetubeDownloader();
-    // params.q භාවිතා කර downloader වෙත යැවීම
-    const response = await downloader.download({
-        url: params.q,
-        quality: params.format || "128", // default quality
-        type: params.type || "audio"
-    });
+    const response = await downloader.download(params);
     return res.status(200).json(response);
   } catch (error) {
     res.status(500).json({
@@ -219,25 +212,26 @@ export default async function handler(req, res) {
   }
 }
 
-app.get('/download-mp3', async (req, res) => {
-   const { q, format, apikey } = req.query;
+app.get('/download', async (req, res) => {
+    // URL එකෙන් ලැබෙන query parameters ලබා ගැනීම
+     const { url, format, apikey } = req.query;
 
     if (apikey !== 'sadas2007') {
-        return res.status(403).json({ status: false, code: 403, error: "Unauthorized" });
+        return res.status(403).json({ status: false, code: 403, error: "Unauthorized: Invalid API Key" });
     }
-
     try {
         const downloader = new SavetubeDownloader();
         
+        // MP3 ලෙස ලබා ගැනීමට type='audio' සහ quality='128' ලෙස සැකසීම
         const result = await downloader.download({
-            url: q, // මෙතැනට q එක ලැබෙනවා
-            quality: format || '128',
+            url: url,
+            quality: format,
             type: 'audio'
         });
 
-        // result.status true නම් සහ result.result.download තිබේ නම්
-        if (result.status && result.result.download) {
-            return res.redirect(result.result.download);
+        if (result.status && result.data.downloadUrl) {
+            // බාගත කිරීම සඳහා එම URL එක වෙත redirect කිරීම
+            return res.redirect(result.data.downloadUrl);
         } else {
             return res.status(404).json({ status: false, message: "Download link එක ලබාගත නොහැක." });
         }
