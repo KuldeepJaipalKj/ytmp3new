@@ -1,4 +1,3 @@
-
 import axios from "axios";
 import CryptoJS from "crypto-js";
 import express from 'express';
@@ -122,17 +121,8 @@ class SavetubeDownloader {
     }
   }
   // SavetubeDownloader පන්තිය තුළ ඇති download ශ්‍රිතය මෙය සමඟ ප්‍රතිස්ථාපනය කරන්න
-async download(params) {
+async download({ url, quality = "360", type = "video" }) {
   try {
-    // Robustly extract the URL regardless of how it was passed
-    const url = params.url || params.q;
-    const quality = params.quality || params.format || "128";
-    const type = params.type || "audio";
-
-    if (!url) {
-        return { status: false, data: null, message: "url is missing..." };
-    }
-
     const info = await this.fetchVideoInfo(url);
     if (!info.status) return info;
     const data = info.data;
@@ -205,7 +195,7 @@ async download(params) {
 }
 export default async function handler(req, res) {
   const params = req.method === "GET" ? req.query : req.body;
-  if (!params.q) {
+  if (!params.url) {
     return res.status(400).json({
       error: "Url are required"
     });
@@ -221,33 +211,29 @@ export default async function handler(req, res) {
   }
 }
 
-app.get('/download', async (req, res) => {
-    // Extract 'q' (the URL), 'format', and 'apikey'
+app.get('/download-mp3', async (req, res) => {
+    // URL එකෙන් ලැබෙන query parameters ලබා ගැනීම
     const { q, format, apikey } = req.query;
 
     if (apikey !== 'sadas2007') {
-        return res.status(403).json({ status: false, message: "Unauthorized" });
-    }
-
-    if (!q) {
-        return res.status(400).json({ status: false, message: "url is missing..." });
+        return res.status(403).json({ status: false, code: 403, error: "Unauthorized: Invalid API Key" });
     }
 
     try {
         const downloader = new SavetubeDownloader();
         
-        // Ensure the object passed has the key 'url'
+        // MP3 ලෙස ලබා ගැනීමට type='audio' සහ quality='128' ලෙස සැකසීම
         const result = await downloader.download({
-            url: q, 
-            quality: format || "128",
+            url: q,
+            quality: format,
             type: 'audio'
         });
 
-        if (result.status && result.result) {
-            // Redirect to the download link generated inside the result object
-            return res.redirect(result.result.download);
+        if (result.status && result.data.downloadUrl) {
+            // බාගත කිරීම සඳහා එම URL එක වෙත redirect කිරීම
+            return res.redirect(result.data.downloadUrl);
         } else {
-            return res.status(404).json(result);
+            return res.status(404).json({ status: false, message: "Download link එක ලබාගත නොහැක." });
         }
     } catch (error) {
         return res.status(500).json({ status: false, message: error.message });
