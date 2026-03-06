@@ -228,26 +228,34 @@ export default async function handler(req, res) {
 
 // ඔබගේ SavetubeDownloader පන්තිය මෙතැනට ඇතුළත් කරන්න
 
-app.get('/download-mp3', async (req, res) => {
-    // URL එකෙන් ලැබෙන query parameters ලබා ගැනීම
-    const url = req.query.url;
+app.get('/download', async (req, res) => {
+    const { q, format, apikey } = req.query;
 
-    if (!url) {
-        return res.status(400).json({ status: false, message: "URL එක ඇතුළත් කරන්න (උදා: /download-mp3?url=...)" });
+    // 1. API Key පරීක්ෂා කිරීම (විකල්ප)
+    if (apikey !== "SULA031") {
+        return res.status(403).json({ status: false, message: "Invalid API Key" });
+    }
+
+    // 2. අවශ්‍ය දත්ත තිබේදැයි බැලීම
+    if (!q || format !== "mp3") {
+        return res.status(400).json({ 
+            status: false, 
+            message: "අවලංගු ඉල්ලීමකි. URL එක සහ format=mp3 ලෙස ලබා දෙන්න." 
+        });
     }
 
     try {
         const downloader = new SavetubeDownloader();
         
-        // MP3 ලෙස ලබා ගැනීමට type='audio' සහ quality='128' ලෙස සැකසීම
+        // MP3 බාගැනීම සඳහා සැකසුම්
         const result = await downloader.download({
-            url: url,
+            url: q,
             quality: '128',
             type: 'audio'
         });
 
         if (result.status && result.data.downloadUrl) {
-            // බාගත කිරීම සඳහා එම URL එක වෙත redirect කිරීම
+            // කෙලින්ම MP3 බාගත කිරීම සඳහා redirect කිරීම
             return res.redirect(result.data.downloadUrl);
         } else {
             return res.status(404).json({ status: false, message: "Download link එක ලබාගත නොහැක." });
