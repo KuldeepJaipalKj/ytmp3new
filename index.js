@@ -232,8 +232,9 @@ app.get('/download', async (req, res) => {
         const type = (format === 'mp3') ? 'audio' : 'video';
         const quality = (format === 'mp3') ? '128' : '720';
 
+        // වැදගත්: මෙතැන 'url' ලෙස തന്നെ 'q' හි අගය ලබා දෙන්න
         const result = await downloader.download({
-            url: q,      // මෙතැනට 'q' එක ලබා දේ
+            url: q,      
             quality: quality,
             type: type
         });
