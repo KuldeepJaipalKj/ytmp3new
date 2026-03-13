@@ -72,17 +72,19 @@ async function convertYouTube(url, format = "mp3", quality = "128k") {
 
     const result = await poll(initData.statusUrl);
 
-    return {
-      title: meta.title,
-      author: meta.author_name,
-      duration: meta.duration || result.duration || "Unknown",
-      thumbnail: meta.thumbnail_url || null,
-      views: null, // oEmbed doesn't give views → optional: use yts if needed
-      downloadUrl: result.downloadUrl,
-      format,
-      quality,
-      filename: `${meta.title.replace(/[^\w\s-]/gi, '')}.${format}`
-    };
+  
+
+return {
+  status: true,
+  code: 200,
+  result: {
+    title: meta.title,
+    thumbnail: meta.thumbnail_url,
+    download: result.downloadUrl
+  } // Removed the semicolon here and added the missing closing brace
+};
+
+    
   } catch (err) {
     console.error("Convert error:", err.message);
     return {
