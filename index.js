@@ -101,19 +101,16 @@ async function ytmp3(url) {
   
   const result = await convertYouTube(url, "mp3", "128k");
   if (result.status === false) return result;
-
-  return {
-    status: true,
-    creator: "@raviya",
+return {
+  status: true,
+  code: 200,
+  result: {
     title: result.title,
-    channel: result.author,
-    duration: result.duration,
-    views: "—", // can be improved later with yts
     thumbnail: result.thumbnail,
-    downloadUrl: result.downloadUrl,
-    filename: result.filename,
-    quality: "128kbps"
-  };
+    duration: result.duration,
+    download: result.downloadUrl
+  } // Removed the semicolon here and added the missing closing brace
+};
 }
 
 async function ytmp4(url, quality = "720p") {
